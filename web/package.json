@@ -1,0 +1,23 @@
+{
+  "name": "wood-grain-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser tool: wood photo -> grain mask -> relief slab (STL / ColorMix 3MF)",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node tests/browser-smoke.mjs"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2",
+    "vite": "^8.4.1"
+  }
+}

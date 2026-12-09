@@ -1,0 +1,84 @@
+{
+  "width": 150,
+  "height": 96,
+  "cases": {
+    "default": {
+      "extract": {},
+      "relief": {
+        "mesh_size": 64
+      },
+      "method": "otsu",
+      "fill": 0.49875,
+      "z_shape": [
+        41,
+        64
+      ]
+    },
+    "min_radius": {
+      "extract": {
+        "min_radius": 3.0
+      },
+      "relief": {
+        "slope": 0.25,
+        "mesh_size": 64
+      },
+      "method": "otsu",
+      "fill": 0.49875,
+      "z_shape": [
+        41,
+        64
+      ]
+    },
+    "local": {
+      "extract": {
+        "method": "local",
+        "min_radius": 2.0
+      },
+      "relief": {
+        "invert": true,
+        "mesh_size": 50
+      },
+      "method": "local",
+      "fill": 0.496042,
+      "z_shape": [
+        32,
+        50
+      ]
+    },
+    "sauvola": {
+      "extract": {
+        "method": "sauvola",
+        "clean_radius": 2
+      },
+      "relief": {
+        "width_mm": 150.0,
+        "amplitude_mm": 0.6,
+        "mesh_size": 64
+      },
+      "method": "sauvola",
+      "fill": 0.3125,
+      "z_shape": [
+        41,
+        64
+      ]
+    },
+    "quantile": {
+      "extract": {
+        "method": "quantile",
+        "fill": 0.4,
+        "clahe": false,
+        "blur": 2.0,
+        "flatten_sigma": 12.0
+      },
+      "relief": {
+        "mesh_size": null
+      },
+      "method": "quantile",
+      "fill": 0.4,
+      "z_shape": [
+        96,
+        150
+      ]
+    }
+  }
+}

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f0e9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1815" media="(prefers-color-scheme: dark)" />
+    <meta
+      name="description"
+      content="Turn a photo of wood into a 3D-printable slab whose layers print as wood grain with PrusaSlicer ColorMix. Runs entirely in your browser."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Wood Grain Studio — wood photo to ColorMix relief</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="7" fill="currentColor" />
+            <path
+              d="M5 10c5-3 8 3 12 0s6-3 10 0M5 16c5-3 8 3 12 0s6-3 10 0M5 22c5-3 8 3 12 0s6-3 10 0"
+              fill="none"
+              stroke="var(--surface)"
+              stroke-width="2.2"
+              stroke-linecap="round"
+            />
+          </svg>
+          <div>
+            <h1>Wood Grain Studio</h1>
+            <p>Wood photo → grain mask → relief slab that prints as wood with ColorMix</p>
+          </div>
+        </div>
+        <nav class="topbar-links">
+          <button type="button" class="link-button" id="open-help">How it works</button>
+          <a href="https://github.com/FojtikVit/Wood-grain-texture-to-STL" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </header>
+
+      <main class="layout">
+        <aside class="sidebar" aria-label="Settings">
+          <details class="group" open>
+            <summary><span class="step">1</span>Photo</summary>
+            <div class="group-body">
+              <label class="dropzone" id="dropzone">
+                <input type="file" id="file-input" accept="image/*" />
+                <canvas id="thumb" width="96" height="96" aria-hidden="true"></canvas>
+                <span class="dropzone-text">
+                  <strong id="source-name">Drop a wood photo here</strong>
+                  <span id="source-info">or click to choose · stays on your device</span>
+                </span>
+              </label>
+              <div class="button-row">
+                <button type="button" id="sample-button" title="Generate a new procedural wood texture">New sample</button>
+                <button type="button" id="rotate-button" title="Rotate the photo by 90°">Rotate 90°</button>
+              </div>
+              <div id="controls-photo"></div>
+            </div>
+          </details>
+
+          <details class="group" open>
+            <summary><span class="step">2</span>Grain mask</summary>
+            <div class="group-body">
+              <p class="hint">
+                Aim for a sparse mask with large black and white patches rather than a busy texture.
+              </p>
+              <div id="controls-mask"></div>
+              <details class="subgroup">
+                <summary>Advanced</summary>
+                <div id="controls-mask-advanced"></div>
+              </details>
+            </div>
+          </details>
+
+          <details class="group" open>
+            <summary><span class="step">3</span>Relief</summary>
+            <div class="group-body">
+              <p class="hint">Sparse mask → lower slope. Fine, dense grain → higher slope.</p>
+              <div id="controls-relief"></div>
+            </div>
+          </details>
+
+          <details class="group" open>
+            <summary><span class="step">4</span>ColorMix</summary>
+            <div class="group-body">
+              <div id="controls-mix"></div>
+              <p class="cycle" id="cycle-info" aria-live="polite"></p>
+            </div>
+          </details>
+
+          <div class="sidebar-footer">
+            <button type="button" class="link-button" id="reset-button">Reset all settings</button>
+          </div>
+        </aside>
+
+        <section class="stage">
+          <div class="preview">
+            <div class="stage-tabs" role="tablist" aria-label="Preview">
+              <button type="button" role="tab" id="tab-mask" aria-controls="pane-mask" aria-selected="false">Grain mask</button>
+              <button type="button" role="tab" id="tab-3d" aria-controls="pane-3d" aria-selected="true">Print preview</button>
+            </div>
+            <div class="panes">
+              <section class="pane" id="pane-mask" role="tabpanel" aria-labelledby="tab-mask">
+                <header class="pane-header">
+                  <h2>Grain mask</h2>
+                  <div class="segmented" role="group" aria-label="Mask view">
+                    <button type="button" data-mask-view="photo">Photo</button>
+                    <button type="button" data-mask-view="pre">Contrast</button>
+                    <button type="button" data-mask-view="mask" aria-pressed="true">Mask</button>
+                  </div>
+                </header>
+                <div class="pane-body" id="mask-body">
+                  <canvas id="mask-canvas" aria-label="Grain mask preview"></canvas>
+                </div>
+                <footer class="pane-footer" id="mask-info">&nbsp;</footer>
+              </section>
+
+              <section class="pane" id="pane-3d" role="tabpanel" aria-labelledby="tab-3d">
+                <header class="pane-header">
+                  <h2>Print preview</h2>
+                  <div class="segmented" role="group" aria-label="Surface colouring">
+                    <button type="button" data-view-mode="print" aria-pressed="true">ColorMix</button>
+                    <button type="button" data-view-mode="plain">Plain</button>
+                    <button type="button" data-view-mode="height">Height</button>
+                  </div>
+                  <div class="segmented" role="group" aria-label="Camera">
+                    <button type="button" data-camera="iso">3D</button>
+                    <button type="button" data-camera="top">Top</button>
+                  </div>
+                </header>
+                <div class="pane-body" id="viewer-body">
+                  <canvas id="viewer-canvas" aria-label="3D preview of the printed slab"></canvas>
+                  <p class="viewer-fallback" id="viewer-fallback" hidden></p>
+                </div>
+                <footer class="pane-footer" id="model-info">&nbsp;</footer>
+              </section>
+            </div>
+          </div>
+
+          <footer class="exportbar">
+            <p class="status" id="status" role="status" aria-live="polite">Loading…</p>
+            <div class="export-actions">
+              <div class="menu">
+                <button type="button" id="more-button" aria-haspopup="true" aria-expanded="false">More…</button>
+                <div class="menu-list" id="more-menu" hidden>
+                  <button type="button" data-export="mask-png">Mask PNG</button>
+                  <button type="button" data-export="height-png">Height map PNG</button>
+                  <button type="button" data-export="preview-png">Print preview PNG</button>
+                  <button type="button" data-export="3mf-plain">3MF without ColorMix</button>
+                </div>
+              </div>
+              <button type="button" data-export="stl">Download STL</button>
+              <button type="button" class="primary" data-export="3mf">Download 3MF</button>
+              <button type="button" class="brand-button" data-export="easyprint" aria-label="Print with EasyPrint">
+                <span>Print with</span>
+                <img src="/src/assets/easyprint.svg" alt="" />
+              </button>
+              <button type="button" class="brand-button" data-export="prusaslicer" id="prusaslicer-button" aria-label="Open in PrusaSlicer">
+                <img src="/src/assets/prusaslicer.svg" alt="" />
+                <span>Open in <strong>PrusaSlicer</strong></span>
+              </button>
+            </div>
+          </footer>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="upload-dialog" aria-labelledby="upload-title">
+      <h2 id="upload-title">Sending to Prusa</h2>
+      <p id="upload-file" class="dialog-file"></p>
+      <progress id="upload-progress" max="100" value="0"></progress>
+      <p id="upload-status" aria-live="polite"></p>
+      <p class="dialog-note">
+        The 3MF is uploaded to Prusa’s import service and kept there for 30 minutes. Your photo is never uploaded.
+      </p>
+      <div class="dialog-actions">
+        <a id="upload-continue" class="button primary" hidden rel="noopener noreferrer"></a>
+        <button type="button" id="upload-cancel">Cancel</button>
+      </div>
+    </dialog>
+
+    <dialog id="help-dialog" aria-labelledby="help-title">
+      <h2 id="help-title">How it works</h2>
+      <ol class="help-steps">
+        <li>
+          <strong>Photo → mask.</strong> The photo is flattened, contrast-enhanced and thresholded into a black and
+          white mask of the grain. Clean it until the bands are bold; the mask <em>is</em> the texture.
+        </li>
+        <li>
+          <strong>Mask → relief.</strong> Each point is raised or lowered by its distance to the nearest grain
+          edge: <code>z = base + A + A · tanh(slope · d / A)</code>. Wide bands flatten into plateaus, thin lines stay
+          shallow.
+        </li>
+        <li>
+          <strong>Relief → wood.</strong> PrusaSlicer’s ColorMix prints the layers alternately in two filaments. The
+          sloping relief exposes those layers as contour lines that follow the grain, which is what the preview shows.
+        </li>
+      </ol>
+      <p>
+        Download the 3MF (both filaments and the mix are already assigned) or the plain STL, or send the model
+        straight to EasyPrint or PrusaSlicer. Slice with the layer height you previewed. A 65 : 35 mix prints as a
+        2 : 1 layer cycle and gives a convincingly woody look.
+      </p>
+      <p class="dialog-note">
+        Everything is computed in your browser. Nothing is uploaded unless you press one of the Prusa buttons, and
+        then only the generated model. Free software under the
+        <a href="./LICENSE.txt" target="_blank" rel="noopener">AGPL-3.0</a>:
+        <a href="https://github.com/FojtikVit/Wood-grain-texture-to-STL" target="_blank" rel="noopener">source code</a>,
+        <a href="./THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener">third-party notices</a>.
+      </p>
+      <div class="dialog-actions">
+        <button type="button" class="primary" id="help-close">Got it</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
