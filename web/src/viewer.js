@@ -47,7 +47,11 @@ varying vec3 vPosition;
 varying vec3 vNormal;
 
 vec3 layerColor(float layer) {
-  float slot = mod(max(layer, 0.0), uCycleLength);
+  // Not mod(): some GPUs divide inexactly, so mod(9.0, 3.0) can come out as
+  // 3.0 instead of 0.0. Rounding the quotient from the middle of the step
+  // keeps every whole layer number in the right slot.
+  float n = max(layer, 0.0);
+  float slot = clamp(n - uCycleLength * floor((n + 0.5) / uCycleLength), 0.0, uCycleLength - 1.0);
   return texture2D(uCycle, vec2((slot + 0.5) / ${MAX_CYCLE}.0, 0.5)).rgb;
 }
 
@@ -261,8 +265,9 @@ export class Viewer {
     const uniforms = this.material.uniforms;
     const data = this.cycleTexture.image.data;
     const length = Math.min(MAX_CYCLE, cycle.length);
-    for (let i = 0; i < length; i++) {
-      const { r, g, b } = hexToRgb(colors[cycle[i]]);
+    // the cycle is repeated over the whole texture so no texel is ever unset
+    for (let i = 0; length && i < MAX_CYCLE; i++) {
+      const { r, g, b } = hexToRgb(colors[cycle[i % length]]);
       data.set([r, g, b, 255], i * 4);
     }
     this.cycleTexture.needsUpdate = true;
